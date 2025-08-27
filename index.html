@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chic4no AI</title>
+<style>
+body {
+  margin:0; font-family:'Orbitron',sans-serif;
+  background:#0d0d0d; color:#00fff7;
+  display:flex; justify-content:center; align-items:center; height:100vh;
+}
+.chat-container {
+  width:400px; height:600px;
+  background:linear-gradient(145deg,#111,#1a1a1a);
+  border:2px solid #00fff7; border-radius:15px;
+  display:flex; flex-direction:column; overflow:hidden;
+  box-shadow:0 0 20px #00fff7;
+}
+.header { text-align:center; padding:10px; border-bottom:2px solid #00fff7;
+  font-weight:bold; font-size:1.2rem; letter-spacing:2px; }
+.messages { flex:1; padding:10px; overflow-y:auto; }
+.message { margin:10px 0; padding:10px 15px; border-radius:15px;
+  max-width:80%; word-wrap:break-word; font-size:0.9rem; }
+.user { background:#00fff7; color:#0d0d0d; align-self:flex-end; }
+.bot { background:#1a1a1a; border:1px solid #00fff7; align-self:flex-start; }
+.input-container { display:flex; border-top:2px solid #00fff7; }
+input { flex:1; padding:15px; border:none; outline:none;
+  background:#0d0d0d; color:#00fff7; font-size:1rem; }
+button { padding:15px 20px; background:#00fff7; border:none; cursor:pointer;
+  font-weight:bold; color:#0d0d0d; transition:0.2s; }
+button:hover { background:#00b8aa; }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="header">Chic4no AI</div>
+  <div class="messages" id="messages"></div>
+  <div class="input-container">
+    <input type="text" id="userInput" placeholder="Tapez un message...">
+    <button onclick="sendMessage()">Envoyer</button>
+  </div>
+</div>
+
+<script>
+const messagesContainer = document.getElementById('messages');
+
+function appendMessage(text,sender){
+  const msg = document.createElement('div');
+  msg.classList.add('message',sender);
+  msg.innerText = text;
+  messagesContainer.appendChild(msg);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  return msg;
+}
+
+function typeMessage(element,text,delay=20){
+  element.innerText='';
+  let i=0;
+  const interval = setInterval(()=>{
+    element.innerText+=text[i];
+    i++;
+    if(i>=text.length) clearInterval(interval);
+  },delay);
+}
+
+async function sendMessage(){
+  const input=document.getElementById('userInput');
+  const text=input.value.trim();
+  if(!text) return;
+
+  appendMessage(text,'user');
+  input.value='';
+  const botMsg=appendMessage("Chic4no AI est en train de répondre...",'bot');
+
+  try{
+    const response=await fetch('/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:text})
+    });
+
+    const data=await response.json();
+    typeMessage(botMsg,data.reply,20);
+
+  }catch(error){
+    botMsg.innerText="Erreur : Impossible de se connecter à l'IA.";
+    console.error(error);
+  }
+}
+
+document.getElementById('userInput').addEventListener('keypress',function(e){
+  if(e.key==='Enter') sendMessage();
+});
+</script>
+
+</body>
+  </html>
